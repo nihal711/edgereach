@@ -71,7 +71,7 @@ class EdgeService : AccessibilityService(), HandleHost {
     private var imeVisible = false
     private var screenOn = true
     private var homePackages: Set<String> = emptySet()
-    private var replayToken = 0
+    private val replayTokens = IntArray(Side.entries.size)
     private var connected = false
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -399,8 +399,9 @@ class EdgeService : AccessibilityService(), HandleHost {
         path.moveTo(xs[0].coerceIn(0f, maxX), ys[0].coerceIn(0f, maxY))
         for (i in 1 until count) path.lineTo(xs[i].coerceIn(0f, maxX), ys[i].coerceIn(0f, maxY))
         val duration = durationMs.coerceIn(40L, 4000L)
-        val token = ++replayToken
-        val restore = Runnable { if (token == replayToken) win.setTouchable(true) }
+        // One counter per side: a replay on the other handle must not cancel this one's restore.
+        val token = ++replayTokens[side.ordinal]
+        val restore = Runnable { if (token == replayTokens[side.ordinal]) win.setTouchable(true) }
 
         win.setTouchable(false)
         main.postDelayed({
